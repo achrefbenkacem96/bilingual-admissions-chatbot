@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nour Institute — Bilingual Admissions Assistant (Demo)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#07122e;color:#eef3ff}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:28px;margin:0}.sub{color:#a9bce8;margin-top:6px}.badge{background:#12306e;border:1px solid #2b5cff;padding:6px 10px;border-radius:999px;font-size:13px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-top:22px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#0b1b42;border:1px solid #1d3a7d;border-radius:18px;padding:18px;box-shadow:0 18px 50px #0006}
+#chat{height:430px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.msg{max-width:82%;padding:11px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap}.bot{background:#142c66;align-self:flex-start}.me{background:#2b5cff;align-self:flex-end}
+[dir=rtl] .bot{align-self:flex-end}[dir=rtl] .me{align-self:flex-start}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{cursor:pointer;border:0;border-radius:999px;padding:9px 14px;background:#17336f;color:#fff}
+button:hover{background:#2450b8}.row{display:flex;gap:8px}input,select{flex:1;padding:12px;border-radius:12px;border:1px solid #2a4a94;background:#07122e;color:#fff;min-width:0}
+.send{background:#2b5cff;font-weight:700}.lead{display:none;margin-top:14px;border-top:1px solid #24458c;padding-top:14px}
+.lead input{width:100%;margin:6px 0}.small{font-size:13px;color:#a9bce8;line-height:1.6}.stat{font-size:30px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #24458c;padding:8px 4px;text-align:left}
+.toggle button.active{background:#2b5cff}
+</style></head><body><div class="wrap">
+<header><div><h1>Nour Institute</h1><div class="sub" id="subtitle">Bilingual admissions assistant — answers only from approved institute information.</div></div>
+<div class="toggle"><button id="enBtn" class="active" onclick="setLang('en')">English</button> <button id="arBtn" onclick="setLang('ar')">العربية</button></div></header>
+<div class="grid">
+<section class="card" id="chatCard"><span class="badge" id="badge">● Online — replies instantly</span>
+<div id="chat"></div><div class="chips" id="chips"></div>
+<div class="row"><input id="input" placeholder="Ask about courses, fees, schedules or admission…"><button class="send" onclick="send()" id="sendBtn">Send</button></div>
+<form class="lead" id="leadForm" onsubmit="saveLead(event)"><strong id="leadTitle">Talk to admissions</strong>
+<input required id="leadName" placeholder="Full name"><input required id="leadPhone" placeholder="Phone / WhatsApp">
+<input id="leadEmail" type="email" placeholder="Email (optional)"><input id="leadCourse" placeholder="Course you're interested in">
+<button class="send" style="width:100%" id="leadBtn">Request a callback</button></form></section>
+<aside class="card"><h2 id="adminTitle">Admissions view</h2><p class="small" id="adminText">Every unanswered question becomes a lead for a human — the assistant never invents fees, dates or policies.</p>
+<div class="stat" id="leadCount">0</div><div class="small" id="leadLabel">callback requests captured in this demo</div>
+<table><thead><tr><th>Name</th><th>Phone</th><th>Course</th></tr></thead><tbody id="leads"></tbody></table>
+<p class="small" style="margin-top:16px">Demo data is fictional. In production this connects to the institute's real course catalogue, website widget and WhatsApp, with an admin panel to update answers without code.</p></aside>
+</div></div>
+<script>
+let lang='en';
+const KB=[
+{k:['course','courses','program','study','دورات','برامج','كورسات','تكوين'],en:"We offer three programmes:\n• Web Development — 12 weeks\n• Data Analysis — 10 weeks\n• English for Professionals — 8 weeks\nWhich one would you like details about?",ar:"نقدم ثلاثة برامج:\n• تطوير الويب — 12 أسبوعاً\n• تحليل البيانات — 10 أسابيع\n• الإنجليزية المهنية — 8 أسابيع\nعن أي برنامج تريد التفاصيل؟"},
+{k:['fee','fees','price','cost','pay','رسوم','سعر','ثمن','تكلفة','دفع'],en:"Tuition: Web Development $900, Data Analysis $750, English for Professionals $400. You can pay in 3 monthly instalments at no extra cost.",ar:"الرسوم: تطوير الويب 900$، تحليل البيانات 750$، الإنجليزية المهنية 400$. يمكنك الدفع على 3 أقساط شهرية دون أي تكلفة إضافية."},
+{k:['admission','apply','enrol','enroll','register','تسجيل','قبول','التحاق','تقديم'],en:"Admission is simple: choose a programme, fill in the short form, and our team calls you within one working day to confirm your seat. No entrance exam for these programmes.",ar:"التسجيل بسيط: اختر البرنامج، املأ الاستمارة القصيرة، وسيتصل بك فريقنا خلال يوم عمل واحد لتأكيد مقعدك. لا يوجد امتحان قبول لهذه البرامج."},
+{k:['schedule','time','when','evening','weekend','مواعيد','وقت','متى','مسائي','عطلة'],en:"Classes run Monday–Thursday, 6–9 pm, with an optional Saturday lab. All sessions are also available online live.",ar:"الدروس من الاثنين إلى الخميس، من 6 إلى 9 مساءً، مع مختبر اختياري يوم السبت. جميع الحصص متاحة أيضاً مباشرة عبر الإنترنت."},
+{k:['certificate','certification','شهادة'],en:"Yes — you receive an institute certificate on completion, plus a final project you can show employers.",ar:"نعم — تحصل على شهادة من المعهد عند الإتمام، إضافة إلى مشروع نهائي يمكنك عرضه على أصحاب العمل."},
+{k:['human','person','call','agent','موظف','إنسان','اتصال','مكالمة'],en:"Of course — leave your name and number below and admissions will call you back.",ar:"بالتأكيد — اترك اسمك ورقمك بالأسفل وسيتصل بك فريق القبول.",lead:true}];
+const T={en:{sub:"Bilingual admissions assistant — answers only from approved institute information.",badge:"● Online — replies instantly",ph:"Ask about courses, fees, schedules or admission…",send:"Send",hello:"Hello! I can help with courses, fees, schedules and admission. What would you like to know?",unknown:"I don't have approved information about that, so I won't guess. Leave your details and a member of admissions will answer you directly.",chips:["What courses do you offer?","How much are the fees?","When are classes?","How do I apply?"]},
+ar:{sub:"مساعد قبول ثنائي اللغة — يجيب فقط من معلومات المعهد المعتمدة.",badge:"● متصل — يرد فوراً",ph:"اسأل عن الدورات أو الرسوم أو المواعيد أو التسجيل…",send:"إرسال",hello:"مرحباً! يمكنني مساعدتك في الدورات والرسوم والمواعيد والتسجيل. ما الذي تريد معرفته؟",unknown:"ليست لدي معلومات معتمدة عن هذا، ولن أخمّن. اترك بياناتك وسيجيبك أحد أعضاء فريق القبول مباشرة.",chips:["ما هي الدورات المتاحة؟","كم هي الرسوم؟","متى تكون الدروس؟","كيف أسجّل؟"]}};
+const chat=document.getElementById('chat');
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function setLang(l){lang=l;document.documentElement.lang=l;document.getElementById('chatCard').dir=l==='ar'?'rtl':'ltr';
+enBtn.classList.toggle('active',l==='en');arBtn.classList.toggle('active',l==='ar');
+subtitle.textContent=T[l].sub;badge.textContent=T[l].badge;input.placeholder=T[l].ph;sendBtn.textContent=T[l].send;
+chips.innerHTML='';T[l].chips.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{input.value=c;send()};chips.appendChild(b)});
+chat.innerHTML='';add(T[l].hello,'bot')}
+function answer(q){const s=q.toLowerCase();const hit=KB.find(e=>e.k.some(k=>s.includes(k)));
+if(!hit){leadForm.style.display='block';return T[lang].unknown} if(hit.lead)leadForm.style.display='block'; return hit[lang]}
+function send(){const q=input.value.trim();if(!q)return;add(q,'me');input.value='';setTimeout(()=>add(answer(q),'bot'),350)}
+input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function saveLead(e){e.preventDefault();const tr=document.createElement('tr');
+[leadName.value,leadPhone.value,leadCourse.value||'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+leads.appendChild(tr);leadCount.textContent=leads.children.length;leadForm.reset();leadForm.style.display='none';
+add(lang==='ar'?'شكراً! سيتصل بك فريق القبول قريباً.':'Thank you! Admissions will call you back shortly.','bot')}
+setLang('en');
+</script></body></html>
